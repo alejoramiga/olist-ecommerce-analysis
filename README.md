@@ -4,7 +4,7 @@ Análisis de 99.441 pedidos reales de Olist, el mayor marketplace de Brasil, con
 pregunta concreta: **¿qué hace que un pedido llegue tarde y cuánto le cuesta a la
 empresa en satisfacción del cliente?**
 
-Proyecto de portafolio de análisis de datos. Estado: en construcción (incrementos 1 y 2
+Proyecto de portafolio de análisis de datos. Estado: en construcción (incrementos 1 a 3
 completados).
 
 ## La pregunta de negocio
@@ -47,9 +47,12 @@ Sub-preguntas que estructuran el análisis:
 ├── README.md
 ├── requirements.txt              # entorno completo con versiones fijas
 ├── data/                         # los 9 CSV de Kaggle (ignorado por git)
+├── sql/
+│   └── staging.sql               # capa limpia: vistas tipadas, de preparación y de análisis
 └── notebooks/
     ├── 01_exploracion_olist.ipynb    # primer contacto: vistas DuckDB y conteo general
-    └── 02_auditoria_datos.ipynb      # auditoría: grano, nulos, llaves, decisiones de limpieza
+    ├── 02_auditoria_datos.ipynb      # auditoría: grano, nulos, llaves, decisiones de limpieza
+    └── 03_capa_limpia.ipynb          # ejecuta el SQL y verifica las cifras contra la auditoría
 ```
 
 ## Cómo reproducirlo
@@ -106,8 +109,16 @@ jupyter lab
 ```
 
 Abrir los notebooks en orden. No hay paso de carga ni de conversión: se leen los CSV
-directamente con DuckDB (`read_csv_auto`) desde `../data`, así que basta con abrir el
+directamente con DuckDB (`read_csv`) desde `../data`, así que basta con abrir el
 notebook desde la carpeta `notebooks/`.
+
+El notebook 03 ejecuta `sql/staging.sql`. El mismo archivo se puede correr directo en
+DuckDB, sin Python de por medio:
+
+```sql
+SET VARIABLE data_path = 'data';
+.read sql/staging.sql
+```
 
 ## Qué hace cada notebook
 
@@ -115,18 +126,39 @@ notebook desde la carpeta `notebooks/`.
 |---|---|---|
 | `01_exploracion_olist` | Primer contacto: crea vistas DuckDB sobre tres tablas y cuenta pedidos totales, rango de fechas y pedidos sin fecha de entrega. | listo |
 | `02_auditoria_datos` | Auditoría de las 9 tablas: recuentos contra las cifras publicadas, rangos de fechas, nulos y duplicados por columna, grano y llaves, desglose de los 2.965 pedidos sin fecha de entrega, y decisiones de limpieza escritas. | listo |
+| `03_capa_limpia` | Ejecuta `sql/staging.sql`: vistas crudas tipadas, vistas de preparación con grano declarado, pedidos enriquecidos y vistas de análisis. Comprueba 53 cifras contra la auditoría y deja la recompra medida con las dos llaves de cliente. | listo |
 
 ## Resultados
 
-**Pendientes.** El notebook 02 fija el estado de los datos y las decisiones de limpieza;
-los hallazgos de negocio se irán agregando en esta sección a medida que avancen los
-incrementos.
+Cifras de la capa limpia sobre los 96.470 pedidos entregados y con fecha de entrega, de
+los 99.441 totales. Quedan fuera los 2.965 pedidos sin fecha (2.957 que por su estado no
+se habían entregado y 8 marcados como entregados sin fecha), los 1.729 en tránsito, los
+625 cancelados y los 609 no disponibles.
+
+| Métrica | Valor |
+|---|---|
+| Pedidos medibles | 96.470 de 99.441 |
+| Entregas tardías | 6.534 (6,77 %) |
+| Días de entrega, mediana | 10 |
+| Días de entrega, promedio | 12,50 |
+| Días prometidos, promedio | 24,37 |
+| Ingreso (BRL) | 13.220.248,93 |
+| Flete (BRL) | 2.198.145,90 |
+| Ticket promedio (BRL) | 137,04 |
+| Reseña media | 4,16 |
+| Recompra por `customer_unique_id` | 3,12 % (2.997 de 96.096) |
+| Recompra por `customer_id` | 0 % |
+
+**Cómo se mide "tarde":** un pedido cuenta como tardío cuando la fecha de entrega es
+posterior al día prometido, no cuando supera la hora exacta. La fecha estimada viene a
+medianoche, así que comparar timestamps marcaría como tarde cualquier entrega de ese
+mismo día: 7.826 pedidos en lugar de 6.534.
 
 | # | Incremento | Estado |
 |---|---|---|
 | 1 | README con la pregunta, la fuente y la reproducción | hecho |
 | 2 | Auditoría de datos (notebook 02) | hecho |
-| 3 | Capa limpia en SQL: grano, llaves y tabla de pedidos enriquecida | pendiente |
+| 3 | Capa limpia en SQL: grano, llaves y tabla de pedidos enriquecida | hecho |
 | 4 | Entregas tardías por estado, mes y categoría | pendiente |
 | 5 | Retraso frente a satisfacción: reseñas de pedidos tarde contra a tiempo | pendiente |
 | 6 | Flete, vendedores y cierre con cinco hallazgos | pendiente |
