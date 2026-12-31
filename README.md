@@ -4,7 +4,7 @@ Análisis de 99.441 pedidos reales de Olist, el mayor marketplace de Brasil, con
 pregunta concreta: **¿qué hace que un pedido llegue tarde y cuánto le cuesta a la
 empresa en satisfacción del cliente?**
 
-Proyecto de portafolio de análisis de datos. Estado: en construcción (incrementos 1 a 3
+Proyecto de portafolio de análisis de datos. Estado: en construcción (incrementos 1 a 4
 completados).
 
 ## La pregunta de negocio
@@ -49,10 +49,15 @@ Sub-preguntas que estructuran el análisis:
 ├── data/                         # los 9 CSV de Kaggle (ignorado por git)
 ├── sql/
 │   └── staging.sql               # capa limpia: vistas tipadas, de preparación y de análisis
+├── figuras/
+│   ├── 04_tardanzas_por_estado.png
+│   ├── 04_tardanzas_por_mes.png
+│   └── 04_tardanzas_por_categoria.png
 └── notebooks/
     ├── 01_exploracion_olist.ipynb    # primer contacto: vistas DuckDB y conteo general
     ├── 02_auditoria_datos.ipynb      # auditoría: grano, nulos, llaves, decisiones de limpieza
-    └── 03_capa_limpia.ipynb          # ejecuta el SQL y verifica las cifras contra la auditoría
+    ├── 03_capa_limpia.ipynb          # ejecuta el SQL y verifica las cifras contra la auditoría
+    └── 04_tardanzas.ipynb            # tardanzas por estado, mes y categoría, con sus figuras
 ```
 
 ## Cómo reproducirlo
@@ -127,6 +132,7 @@ SET VARIABLE data_path = 'data';
 | `01_exploracion_olist` | Primer contacto: crea vistas DuckDB sobre tres tablas y cuenta pedidos totales, rango de fechas y pedidos sin fecha de entrega. | listo |
 | `02_auditoria_datos` | Auditoría de las 9 tablas: recuentos contra las cifras publicadas, rangos de fechas, nulos y duplicados por columna, grano y llaves, desglose de los 2.965 pedidos sin fecha de entrega, y decisiones de limpieza escritas. | listo |
 | `03_capa_limpia` | Ejecuta `sql/staging.sql`: vistas crudas tipadas, vistas de preparación con grano declarado, pedidos enriquecidos y vistas de análisis. Comprueba 53 cifras contra la auditoría y deja la recompra medida con las dos llaves de cliente. | listo |
+| `04_tardanzas` | Tardanzas por estado del cliente, por mes de compra y por categoría de producto, con una figura por pregunta y su lectura. Cierra con un borrador de hallazgos. Escribe las tres figuras en `figuras/`. | listo |
 
 ## Resultados
 
@@ -154,12 +160,32 @@ posterior al día prometido, no cuando supera la hora exacta. La fecha estimada 
 medianoche, así que comparar timestamps marcaría como tarde cualquier entrega de ese
 mismo día: 7.826 pedidos en lugar de 6.534.
 
+### Hallazgos del análisis de tardanzas
+
+El detalle, las figuras y sus advertencias están en el notebook 04 y en `figuras/`.
+
+- **La tardanza es geográfica, no del producto.** Alagoas 21,4 % de pedidos tardíos contra
+  Paraná 4,0 %. Entre las 26 categorías con más de 500 pedidos la banda es estrecha (4,25 %
+  a 8,14 %): el estado explica el 1,86 % de la variación entre pedidos y la categoría el
+  0,16 %.
+- **Río de Janeiro contra Minas Gerais: mismo volumen, mismo plazo, el triple de tardanzas.**
+  12,1 % con 12.350 pedidos contra 4,6 % con 11.354, con plazos prometidos casi iguales
+  (27,0 días contra 25,2). No es tamaño ni promesa; apunta a la ruta.
+- **Dos episodios, no una tendencia.** Noviembre de 2017 (Black Friday, 12,4 %) y
+  febrero-marzo de 2018 (marzo, 18,96 %) concentran el 34,5 % de todas las tardanzas del
+  dataset.
+- **Junio de 2018 no es una mejora.** Su 1,16 % sale de prometer 28,4 días en vez de 24, no
+  de entregar mejor.
+- **Cuidado con los estados pequeños.** Alagoas son 397 pedidos (intervalo del 17,7 % al
+  25,7 %); los tres estados con menos de 100 pedidos no aguantan una comparación y van en
+  gris en la figura.
+
 | # | Incremento | Estado |
 |---|---|---|
 | 1 | README con la pregunta, la fuente y la reproducción | hecho |
 | 2 | Auditoría de datos (notebook 02) | hecho |
 | 3 | Capa limpia en SQL: grano, llaves y tabla de pedidos enriquecida | hecho |
-| 4 | Entregas tardías por estado, mes y categoría | pendiente |
+| 4 | Entregas tardías por estado, mes y categoría | hecho |
 | 5 | Retraso frente a satisfacción: reseñas de pedidos tarde contra a tiempo | pendiente |
 | 6 | Flete, vendedores y cierre con cinco hallazgos | pendiente |
 
